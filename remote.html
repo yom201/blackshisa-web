@@ -61,7 +61,16 @@
         color: #17140c; background: var(--gold); border: 0; border-radius: 12px;
         cursor: pointer;
       }
-      button.shoot:disabled { opacity: .45; cursor: not-allowed; }
+      button.shoot:disabled, button.half:disabled { opacity: .45; cursor: not-allowed; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      button.half {
+        padding: 14px; font-size: 1rem; font-weight: 700; border-radius: 12px;
+        color: var(--gold); background: transparent; border: 1px solid var(--gold);
+        cursor: pointer;
+      }
+      button.half.on { color: #17140c; background: var(--gold); }
+      .card h2 { font-size: 1.05rem; margin: 0 0 10px; }
+      #last-image { display: block; width: 100%; border-radius: 10px; margin-top: 14px; }
       .status { margin-top: 14px; min-height: 1.7em; }
       .status.ok { color: var(--ok); }
       .status.bad { color: var(--bad); }
@@ -119,6 +128,24 @@
         <div class="status" id="status"></div>
       </section>
 
+      <section class="card hidden" id="light-card">
+        <h2 id="t-light"></h2>
+        <div class="pair">
+          <button class="half on" id="light-on" disabled></button>
+          <button class="half" id="light-off" disabled></button>
+        </div>
+        <div class="status" id="light-status"></div>
+        <p class="note" id="t-light-note"></p>
+      </section>
+
+      <section class="card hidden" id="last-card">
+        <h2 id="t-last"></h2>
+        <button class="half" id="last-show" style="width:100%"></button>
+        <div class="status" id="last-status"></div>
+        <img id="last-image" class="hidden" alt="">
+        <p class="note" id="t-last-note"></p>
+      </section>
+
       <p class="note" id="t-privacy"></p>
       <p class="note"><a class="link" href="./privacy-policy.html" id="t-privacy-link">Privacy policy</a></p>
     </main>
@@ -153,7 +180,7 @@
             'No other app is using the camera on that phone (camera, video calls, another monitoring app)',
           ],
           signinHelp: 'Sign in with the same Google account you linked in the app.',
-          signinNote: 'We only read who you are. We never read your mail or files here.',
+          signinNote: 'Signing in only tells us who you are. We never read your mail here.',
           signout: 'Sign out',
           signedAs: 'Signed in as {email}',
           checking: 'Checking the watching phone…',
@@ -186,6 +213,27 @@
           privacy:
             'The photo is sent from the watching phone straight to your own Gmail. It is never uploaded to or stored on our servers.',
           privacyLink: 'Privacy policy',
+          light: "Security light",
+          lightOn: "Turn light on",
+          lightOff: "Turn light off",
+          lightNote: "The light flashes with the flash length, interval and brightness saved in the app. While monitoring with motion detection on, each flash lasts 0.2 seconds with at least 2 seconds between flashes. On iPhone, the app must be open on the screen.",
+          lightWaiting: "Waiting for the phone to answer…",
+          lightIsOn: "The security light is on.",
+          lightIsOff: "The security light is off.",
+          lightTimeout: "No answer from the app. The phone may have no internet connection, or the app on it may need to be updated to the latest version.",
+          lightFailPrefix: "The light could not be changed: ",
+          failNoTorch: "this phone has no usable light.",
+          failLight: "the phone could not switch the light.",
+          last: "Last detection image",
+          lastShow: "Show the last detection image",
+          lastReload: "Reload",
+          lastNote: "Shows the newest motion, sound or impact detection image that the app saved to your Google Drive. Your browser reads it directly from your Drive; it does not pass through our servers.",
+          lastLoading: "Loading from Google Drive…",
+          lastNone: "There is no detection image in your Google Drive. Automatic Drive backup must be working in the app.",
+          lastDenied: "Google Drive access was not allowed, so the image cannot be shown.",
+          lastWrongAccount: "You chose a different Google account. Choose {email}.",
+          lastError: "The image could not be loaded from Google Drive. Please try again.",
+          lastAt: "Detected: {time}",
         },
         ja: {
           title: 'リモート撮影',
@@ -231,6 +279,27 @@
           failOther: '理由は分かりません。',
           privacy: '撮影した画像はあなたのGmailにのみ保存されています。',
           privacyLink: 'プライバシーポリシー',
+          light: "セキュリティライト",
+          lightOn: "ライトを点ける",
+          lightOff: "ライトを消す",
+          lightNote: "アプリのセキュリティライトに設定した点灯時間・間隔・明るさで点滅します。動体検知をONにして監視している間は、点灯0.2秒・消灯2秒以上になります。iPhoneは、アプリを画面に表示している間だけ操作できます。",
+          lightWaiting: "スマホの応答を待っています…",
+          lightIsOn: "セキュリティライトが点いています。",
+          lightIsOff: "セキュリティライトを消しました。",
+          lightTimeout: "アプリから応答が得られません。スマホがインターネットに接続されていないか、アプリを最新版に更新する必要があります。",
+          lightFailPrefix: "ライトを操作できませんでした：",
+          failNoTorch: "このスマホには使えるライトがありません。",
+          failLight: "スマホ側でライトを切り替えられませんでした。",
+          last: "最後に検知した画像",
+          lastShow: "最後に検知した画像を表示",
+          lastReload: "読み込み直す",
+          lastNote: "アプリがあなたのGoogle Driveに保存した動体・音声・衝撃検知の画像のうち、いちばん新しい1枚を表示します。画像はブラウザがDriveから直接読み込み、当社のサーバーは通りません。",
+          lastLoading: "Google Driveから読み込んでいます…",
+          lastNone: "Google Driveに検知画像がありません。アプリのGoogle Drive自動バックアップが動いている必要があります。",
+          lastDenied: "Google Driveへのアクセスが許可されなかったため、画像を表示できません。",
+          lastWrongAccount: "別のGoogleアカウントが選ばれました。{email} を選んでください。",
+          lastError: "Google Driveから画像を読み込めませんでした。やり直してください。",
+          lastAt: "検知日時：{time}",
         },
         de: {
           title: 'Fernaufnahme',
@@ -243,7 +312,7 @@
             'Keine andere App nutzt die Kamera dieses Telefons (Kamera, Videoanrufe, eine andere Überwachungs-App)',
           ],
           signinHelp: 'Melden Sie sich mit demselben Google-Konto an, das Sie in der App verknüpft haben.',
-          signinNote: 'Wir lesen nur, wer Sie sind. Hier werden keine E-Mails oder Dateien gelesen.',
+          signinNote: 'Die Anmeldung sagt uns nur, wer Sie sind. Hier werden keine E-Mails gelesen.',
           signout: 'Abmelden',
           signedAs: 'Angemeldet als {email}',
           checking: 'Überwachendes Telefon wird geprüft…',
@@ -276,6 +345,27 @@
           privacy:
             'Das Foto geht direkt vom überwachenden Telefon an Ihr eigenes Gmail. Es wird nie auf unsere Server geladen oder dort gespeichert.',
           privacyLink: 'Datenschutzerklärung',
+          light: "Sicherheitslicht",
+          lightOn: "Licht einschalten",
+          lightOff: "Licht ausschalten",
+          lightNote: "Das Licht blinkt mit der in der App gespeicherten Leuchtdauer, Pause und Helligkeit. Während der Überwachung mit aktiver Bewegungserkennung leuchtet es 0,2 Sekunden mit mindestens 2 Sekunden Pause. Auf dem iPhone muss die App auf dem Bildschirm geöffnet sein.",
+          lightWaiting: "Warten auf die Antwort des Telefons…",
+          lightIsOn: "Das Sicherheitslicht ist eingeschaltet.",
+          lightIsOff: "Das Sicherheitslicht ist ausgeschaltet.",
+          lightTimeout: "Keine Antwort von der App. Möglicherweise hat das Telefon keine Internetverbindung oder die App muss auf die neueste Version aktualisiert werden.",
+          lightFailPrefix: "Das Licht konnte nicht umgeschaltet werden: ",
+          failNoTorch: "Dieses Telefon hat kein nutzbares Licht.",
+          failLight: "Das Telefon konnte das Licht nicht schalten.",
+          last: "Letztes Erkennungsbild",
+          lastShow: "Letztes Erkennungsbild anzeigen",
+          lastReload: "Neu laden",
+          lastNote: "Zeigt das neueste Bild einer Bewegungs-, Geräusch- oder Aufprallerkennung, das die App in Ihrem Google Drive gespeichert hat. Ihr Browser liest es direkt aus Ihrem Drive; es läuft nicht über unsere Server.",
+          lastLoading: "Wird aus Google Drive geladen…",
+          lastNone: "In Ihrem Google Drive ist kein Erkennungsbild. Die automatische Drive-Sicherung der App muss funktionieren.",
+          lastDenied: "Der Zugriff auf Google Drive wurde nicht erlaubt, daher kann das Bild nicht angezeigt werden.",
+          lastWrongAccount: "Sie haben ein anderes Google-Konto gewählt. Wählen Sie {email}.",
+          lastError: "Das Bild konnte nicht aus Google Drive geladen werden. Bitte erneut versuchen.",
+          lastAt: "Erkannt: {time}",
         },
         es: {
           title: 'Captura remota',
@@ -288,7 +378,7 @@
             'Ninguna otra app está usando la cámara de ese teléfono (cámara, videollamadas, otra app de vigilancia)',
           ],
           signinHelp: 'Inicia sesión con la misma cuenta de Google que vinculaste en la app.',
-          signinNote: 'Solo leemos quién eres. Aquí no leemos tu correo ni tus archivos.',
+          signinNote: 'Al iniciar sesión solo sabemos quién eres. Aquí no leemos tu correo.',
           signout: 'Cerrar sesión',
           signedAs: 'Sesión iniciada como {email}',
           checking: 'Comprobando el teléfono que vigila…',
@@ -321,6 +411,27 @@
           privacy:
             'La foto se envía desde el teléfono vigilante directamente a tu propio Gmail. Nunca se sube ni se guarda en nuestros servidores.',
           privacyLink: 'Política de privacidad',
+          light: "Luz de seguridad",
+          lightOn: "Encender la luz",
+          lightOff: "Apagar la luz",
+          lightNote: "La luz parpadea con la duración, el intervalo y el brillo guardados en la app. Durante la vigilancia con la detección de movimiento activada, cada destello dura 0,2 segundos con al menos 2 segundos de pausa. En iPhone, la app debe estar abierta en la pantalla.",
+          lightWaiting: "Esperando la respuesta del teléfono…",
+          lightIsOn: "La luz de seguridad está encendida.",
+          lightIsOff: "La luz de seguridad está apagada.",
+          lightTimeout: "La app no responde. Puede que el teléfono no tenga conexión a internet o que haya que actualizar la app a la última versión.",
+          lightFailPrefix: "No se pudo cambiar la luz: ",
+          failNoTorch: "este teléfono no tiene una luz utilizable.",
+          failLight: "el teléfono no pudo cambiar la luz.",
+          last: "Última imagen de detección",
+          lastShow: "Ver la última imagen de detección",
+          lastReload: "Volver a cargar",
+          lastNote: "Muestra la imagen más reciente de detección de movimiento, sonido o impacto que la app guardó en tu Google Drive. Tu navegador la lee directamente de tu Drive; no pasa por nuestros servidores.",
+          lastLoading: "Cargando desde Google Drive…",
+          lastNone: "No hay ninguna imagen de detección en tu Google Drive. La copia automática en Drive debe estar funcionando en la app.",
+          lastDenied: "No se permitió el acceso a Google Drive, así que no se puede mostrar la imagen.",
+          lastWrongAccount: "Has elegido otra cuenta de Google. Elige {email}.",
+          lastError: "No se pudo cargar la imagen desde Google Drive. Inténtalo de nuevo.",
+          lastAt: "Detectada: {time}",
         },
       };
 
@@ -349,6 +460,12 @@
       let idToken = null;
       let email = null;
       let polling = false;
+      let lightBusy = false;
+      // Drive の合言葉と画像。⛔ このページの変数にだけ持つ（保存しない）。
+      let driveToken = null;
+      let lastUrl = null;
+      // ログアウトのたびに増える。遅れて届いた応答が、前の人の画像を出すのを防ぐ。
+      let session = 0;
 
       const $ = (id) => document.getElementById(id);
 
@@ -372,13 +489,20 @@
         $('t-signin-note').classList.toggle('hidden', !T.signinNote);
         $('signout').textContent = T.signout;
         $('shoot').textContent = T.shoot;
+        $('t-light').textContent = T.light;
+        $('light-on').textContent = T.lightOn;
+        $('light-off').textContent = T.lightOff;
+        $('t-light-note').textContent = T.lightNote;
+        $('t-last').textContent = T.last;
+        $('last-show').textContent = lastUrl ? T.lastReload : T.lastShow;
+        $('t-last-note').textContent = T.lastNote;
         $('t-privacy').textContent = T.privacy;
         $('t-privacy-link').textContent = T.privacyLink;
         if (email) $('who').textContent = T.signedAs.replace('{email}', email);
       }
 
-      function setStatus(message, kind) {
-        const node = $('status');
+      function setStatus(message, kind, id) {
+        const node = $(id || 'status');
         node.textContent = message || '';
         node.className = 'status' + (kind ? ' ' + kind : '');
       }
@@ -420,13 +544,18 @@
       function requireSignIn() {
         idToken = null;
         email = null;
-        $('app-card').classList.add('hidden');
+        session += 1;
+        driveToken = null;
+        clearLastImage();
+        setStatus('', '', 'light-status');
+        setStatus('', '', 'last-status');
+        for (const id of ['app-card', 'light-card', 'last-card']) $(id).classList.add('hidden');
         $('signin-card').classList.remove('hidden');
       }
 
       async function refreshMonitor() {
         setMonitor('', T.checking, '');
-        $('shoot').disabled = true;
+        setCommandsEnabled(false);
         const { httpStatus, data } = await call('getMonitorStatus');
         if (httpStatus === 401) {
           requireSignIn();
@@ -444,10 +573,17 @@
         // ⛔ **2026-09-22 に生存監視をやめた。** 中継は「たぶん生きている」を返さない。
         //    ⇒ ここでも「応答しています」と言わない。**言えるのは連携が在ることだけ。**
         setMonitor('ok', T.linked, '');
-        $('shoot').disabled = false;
+        setCommandsEnabled(true);
       }
 
-      function describeFailure(reason) {
+      /** 依頼の途中のボタンは、途中のまま押せなくしておく。 */
+      function setCommandsEnabled(enabled) {
+        $('shoot').disabled = !enabled || polling;
+        $('light-on').disabled = !enabled || lightBusy;
+        $('light-off').disabled = !enabled || lightBusy;
+      }
+
+      function describeFailure(reason, prefix) {
         const map = {
           app_not_foreground: T.failForeground,
           camera_unavailable: T.failCamera,
@@ -455,8 +591,10 @@
           not_authorized: T.failAuth,
           mail_failed: T.failMail,
           not_entitled: T.failEntitled,
+          no_torch: T.failNoTorch,
+          light_failed: T.failLight,
         };
-        return T.failPrefix + (map[reason] || T.failOther);
+        return (prefix || T.failPrefix) + (map[reason] || T.failOther);
       }
 
       function requestError(httpStatus, data) {
@@ -472,7 +610,7 @@
         return T.errNetwork;
       }
 
-      async function pollResult(requestId) {
+      async function pollResult(requestId, light) {
         const deadline = Date.now() + POLL_TIMEOUT_MS;
         while (Date.now() < deadline) {
           await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
@@ -483,16 +621,18 @@
           }
           if (httpStatus === 410) return { text: T.errExpired, kind: 'warn' };
           if (httpStatus !== 200 || !data) continue;
+          if (data.status === 'light_on') return { text: T.lightIsOn, kind: 'ok' };
+          if (data.status === 'light_off') return { text: T.lightIsOff, kind: 'ok' };
           if (data.status === 'captured') return { text: T.captured, kind: 'ok' };
           if (data.status === 'captured_pending_send') {
             return { text: T.capturedPending, kind: 'warn' };
           }
           if (data.status === 'failed') {
-            return { text: describeFailure(data.reason), kind: 'bad' };
+            return { text: describeFailure(data.reason, light && T.lightFailPrefix), kind: 'bad' };
           }
           // status === 'sent' ＝ まだ届いていない。待つ。
         }
-        return { text: T.timeout, kind: 'bad' };
+        return { text: light ? T.lightTimeout : T.timeout, kind: 'bad' };
       }
 
       async function shoot() {
@@ -522,6 +662,183 @@
         refreshMonitor();
       }
 
+      /** セキュリティライトを点ける／消す。光り方は端末に保存された設定を使う。 */
+      async function setLight(on) {
+        if (lightBusy) return;
+        const mine = session;
+        lightBusy = true;
+        $('light-on').disabled = true;
+        $('light-off').disabled = true;
+        setStatus(T.sending, '', 'light-status');
+        const { httpStatus, data } = await call('requestLight', { on });
+        if (httpStatus === 200 && data && data.requestId) {
+          setStatus(T.lightWaiting, '', 'light-status');
+          const result = await pollResult(data.requestId, true);
+          if (mine === session) setStatus(result.text, result.kind, 'light-status');
+        } else if (httpStatus === 401) {
+          requireSignIn();
+          setStatus(T.errAuth, 'bad');
+        } else {
+          setStatus(requestError(httpStatus, data), 'bad', 'light-status');
+        }
+        lightBusy = false;
+        if (idToken) refreshMonitor();
+      }
+
+      // ------------------------------------------------ 最後に検知した画像
+      //
+      // ⛔ 画像は中継を通らない。ブラウザが、本人の許可で本人の Drive から直接 読む。
+      // 範囲は drive.file（BlackShisa のアプリが作ったファイルだけ）。
+
+      const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+      const DRIVE_API = 'https://www.googleapis.com/drive/v3';
+      // 手動記録は「検知」ではない。アプリの 4 言語の名前と、旧名（manual_recording）。
+      const MANUAL_NAMES = ['manual', 'manuelle aufnahme', 'grabación manual', '手動記録'];
+
+      function isDetectionImage(name) {
+        const lower = String(name).normalize('NFC').toLowerCase();
+        return !MANUAL_NAMES.some((word) => lower.includes(word.normalize('NFC')));
+      }
+
+      function clearLastImage() {
+        if (lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl = null;
+        $('last-image').removeAttribute('src');
+        $('last-image').classList.add('hidden');
+        $('last-show').textContent = T.lastShow;
+      }
+
+      /** ⛔ 許可の窓は、ボタンを押した流れの中でしか開けない（ブラウザが塞ぐ）。 */
+      function requestDriveToken() {
+        return new Promise((resolve) => {
+          google.accounts.oauth2.initTokenClient({
+            client_id: CLIENT_ID,
+            scope: DRIVE_SCOPE,
+            login_hint: email || undefined,
+            callback: (response) => resolve(
+              response.access_token &&
+                google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_SCOPE)
+                ? response.access_token
+                : null,
+            ),
+            error_callback: () => resolve(null),
+          }).requestAccessToken();
+        });
+      }
+
+      async function drive(path, token) {
+        const response = await fetch(DRIVE_API + path, {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        if (!response.ok) {
+          const error = new Error('drive ' + response.status);
+          error.status = response.status;
+          throw error;
+        }
+        return response;
+      }
+
+      async function driveList(query, token) {
+        const files = [];
+        let pageToken = '';
+        do {
+          const params = new URLSearchParams({
+            q: query + ' and trashed = false',
+            orderBy: 'name desc',
+            pageSize: '1000',
+            fields: 'nextPageToken,files(id,name)',
+          });
+          if (pageToken) params.set('pageToken', pageToken);
+          const body = await (await drive('/files?' + params, token)).json();
+          files.push(...(body.files || []));
+          pageToken = body.nextPageToken || '';
+        } while (pageToken);
+        // 名前は「日時_種類」なので、名前の降順が新しい順になる。
+        return files.sort((a, b) => (a.name < b.name ? 1 : a.name > b.name ? -1 : 0));
+      }
+
+      const FOLDER = "mimeType = 'application/vnd.google-apps.folder'";
+
+      async function findLastDetection(token) {
+        const roots = await driveList(FOLDER + " and name = 'BlackShisa' and 'root' in parents", token);
+        const days = [];
+        for (const root of roots) {
+          for (const events of await driveList(FOLDER + " and name = 'Events' and '" + root.id + "' in parents", token)) {
+            days.push(...(await driveList(FOLDER + " and '" + events.id + "' in parents", token)));
+          }
+        }
+        days.sort((a, b) => (a.name < b.name ? 1 : a.name > b.name ? -1 : 0));
+        for (let i = 0; i < days.length; i++) {
+          const sameDay = [days[i]];
+          while (days[i + 1] && days[i + 1].name === days[i].name) sameDay.push(days[++i]);
+          const images = [];
+          for (const day of sameDay) {
+            images.push(...(await driveList("mimeType = 'image/jpeg' and '" + day.id + "' in parents", token)));
+          }
+          const found = images
+            .filter((file) => isDetectionImage(file.name))
+            .sort((a, b) => (a.name < b.name ? 1 : -1))[0];
+          if (found) return found;
+        }
+        return null;
+      }
+
+      function detectedAt(name) {
+        const m = /^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/.exec(name);
+        if (!m) return name;
+        return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6])
+          .toLocaleString(HTML_LANG[lang]);
+      }
+
+      async function showLastDetection() {
+        const mine = session;
+        const stale = () => mine !== session;
+        $('last-show').disabled = true;
+        try {
+          if (!driveToken) {
+            const token = await requestDriveToken();
+            if (stale()) return;
+            if (!token) {
+              setStatus(T.lastDenied, 'bad', 'last-status');
+              return;
+            }
+            // ⛔ 許可の窓では別の口座も選べる。ログイン中の人の Drive だけを見せる。
+            const about = await (await drive('/about?fields=user(emailAddress)', token)).json();
+            if (stale()) return;
+            const chosen = about.user && about.user.emailAddress;
+            if (!email || String(chosen).toLowerCase() !== email.toLowerCase()) {
+              setStatus(T.lastWrongAccount.replace('{email}', email || ''), 'bad', 'last-status');
+              return;
+            }
+            driveToken = token;
+          }
+          setStatus(T.lastLoading, '', 'last-status');
+          const file = await findLastDetection(driveToken);
+          if (stale()) return;
+          if (!file) {
+            clearLastImage();
+            setStatus(T.lastNone, 'warn', 'last-status');
+            return;
+          }
+          const blob = await (await drive('/files/' + encodeURIComponent(file.id) + '?alt=media', driveToken)).blob();
+          if (stale()) return;
+          clearLastImage();
+          lastUrl = URL.createObjectURL(blob);
+          $('last-image').src = lastUrl;
+          $('last-image').alt = T.last;
+          $('last-image').classList.remove('hidden');
+          $('last-show').textContent = T.lastReload;
+          setStatus(T.lastAt.replace('{time}', detectedAt(file.name)), 'ok', 'last-status');
+        } catch (error) {
+          if (stale()) return;
+          // 合言葉が切れた（約 1 時間）。次に押したときに取り直す。
+          if (error.status === 401) driveToken = null;
+          setStatus(T.lastError, 'bad', 'last-status');
+        } finally {
+          $('last-show').disabled = false;
+        }
+      }
+
       /** ⛔ ID トークンの中身は読むだけ。署名の検証は中継がやる。 */
       function emailFromToken(token) {
         try {
@@ -538,7 +855,7 @@
         email = emailFromToken(idToken);
         $('who').textContent = T.signedAs.replace('{email}', email || '');
         $('signin-card').classList.add('hidden');
-        $('app-card').classList.remove('hidden');
+        for (const id of ['app-card', 'light-card', 'last-card']) $(id).classList.remove('hidden');
         setStatus('', '');
         refreshMonitor();
       }
@@ -566,6 +883,9 @@
         applyLang();
       });
       $('shoot').addEventListener('click', shoot);
+      $('light-on').addEventListener('click', () => setLight(true));
+      $('light-off').addEventListener('click', () => setLight(false));
+      $('last-show').addEventListener('click', showLastDetection);
       $('signout').addEventListener('click', () => {
         if (window.google && google.accounts && google.accounts.id) {
           google.accounts.id.disableAutoSelect();
