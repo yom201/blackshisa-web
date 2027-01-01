@@ -77,6 +77,12 @@
       .status.warn { color: var(--warn); }
       .note { color: var(--muted); font-size: .9rem; }
       .hidden { display: none !important; }
+      #device-row { margin: 14px 0; }
+      #device-row label { display: block; font-weight: 700; margin-bottom: 6px; }
+      #device-row select {
+        width: 100%; padding: 12px; font-size: 1rem; color: var(--fg);
+        background: var(--bg); border: 1px solid var(--gold); border-radius: 10px;
+      }
       a.link { color: var(--gold); }
       .signed { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
       button.plain {
@@ -124,6 +130,11 @@
         <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
         <div class="row"><span class="dot" id="mon-dot"></span><span id="mon-text"></span></div>
         <p class="note" id="mon-sub"></p>
+        <div id="device-row" class="hidden">
+          <label for="device" id="t-device"></label>
+          <select id="device"></select>
+          <p class="note" id="t-device-note"></p>
+        </div>
         <button class="shoot" id="shoot" disabled></button>
         <div class="status" id="status"></div>
       </section>
@@ -140,7 +151,7 @@
 
       <section class="card hidden" id="last-card">
         <h2 id="t-last"></h2>
-        <button class="half" id="last-show" style="width:100%"></button>
+        <button class="half hidden" id="last-show" style="width:100%"></button>
         <div class="status" id="last-status"></div>
         <img id="last-image" class="hidden" alt="">
         <p class="note" id="t-last-note"></p>
@@ -227,7 +238,12 @@
           last: "Last detection image",
           lastShow: "Show the last detection image",
           lastReload: "Reload",
-          lastNote: "Shows the newest motion, sound or impact detection image that the app saved to your Google Drive. Your browser reads it directly from your Drive; it does not pass through our servers.",
+          lastNote: "Shows the newest motion, sound or impact detection image that the app saved to your Google Drive. While Drive access is allowed (about one hour), a new image appears automatically. Your browser reads it directly from your Drive; it does not pass through our servers. The image is kept in this browser until you sign out.",
+          lastStale: "This image was loaded earlier. To see the newest one, sign in and press “Reload”.",
+          device: "Phone to control",
+          deviceNote: "Photo and light requests go only to the phone selected here. If a phone is missing, open the app on it once.",
+          deviceAt: "{name} (last registered: {time})",
+          deviceOther: "Phone",
           lastLoading: "Loading from Google Drive…",
           lastNone: "There is no detection image in your Google Drive. Automatic Drive backup must be working in the app.",
           lastDenied: "Google Drive access was not allowed, so the image cannot be shown.",
@@ -293,7 +309,12 @@
           last: "最後に検知した画像",
           lastShow: "最後に検知した画像を表示",
           lastReload: "読み込み直す",
-          lastNote: "アプリがあなたのGoogle Driveに保存した動体・音声・衝撃検知の画像のうち、いちばん新しい1枚を表示します。画像はブラウザがDriveから直接読み込み、当社のサーバーは通りません。",
+          lastNote: "アプリがあなたのGoogle Driveに保存した動体・音声・衝撃検知の画像のうち、いちばん新しい1枚を表示します。Driveへのアクセスを許可してから約1時間は、新しい画像に自動で替わります。画像はブラウザがDriveから直接読み込み、当社のサーバーは通りません。画像はこのブラウザに保存され、ログアウトすると消えます。",
+          lastStale: "前回読み込んだ画像です。最新の画像は、ログインして「読み込み直す」を押すと表示されます。",
+          device: "操作するスマホ",
+          deviceNote: "写真とライトの依頼は、ここで選んだスマホだけに送ります。一覧に無いスマホは、そのスマホでアプリを一度起動すると表示されます。",
+          deviceAt: "{name}（最終登録：{time}）",
+          deviceOther: "スマホ",
           lastLoading: "Google Driveから読み込んでいます…",
           lastNone: "Google Driveに検知画像がありません。アプリのGoogle Drive自動バックアップが動いている必要があります。",
           lastDenied: "Google Driveへのアクセスが許可されなかったため、画像を表示できません。",
@@ -359,7 +380,12 @@
           last: "Letztes Erkennungsbild",
           lastShow: "Letztes Erkennungsbild anzeigen",
           lastReload: "Neu laden",
-          lastNote: "Zeigt das neueste Bild einer Bewegungs-, Geräusch- oder Aufprallerkennung, das die App in Ihrem Google Drive gespeichert hat. Ihr Browser liest es direkt aus Ihrem Drive; es läuft nicht über unsere Server.",
+          lastNote: "Zeigt das neueste Bild einer Bewegungs-, Geräusch- oder Aufprallerkennung, das die App in Ihrem Google Drive gespeichert hat. Solange der Drive-Zugriff erlaubt ist (etwa eine Stunde), erscheint ein neues Bild automatisch. Ihr Browser liest es direkt aus Ihrem Drive; es läuft nicht über unsere Server. Das Bild bleibt in diesem Browser gespeichert, bis Sie sich abmelden.",
+          lastStale: "Dieses Bild wurde zuvor geladen. Um das neueste zu sehen, melden Sie sich an und drücken Sie „Neu laden“.",
+          device: "Zu steuerndes Telefon",
+          deviceNote: "Foto- und Lichtanfragen gehen nur an das hier gewählte Telefon. Fehlt ein Telefon, öffnen Sie dort einmal die App.",
+          deviceAt: "{name} (zuletzt registriert: {time})",
+          deviceOther: "Telefon",
           lastLoading: "Wird aus Google Drive geladen…",
           lastNone: "In Ihrem Google Drive ist kein Erkennungsbild. Die automatische Drive-Sicherung der App muss funktionieren.",
           lastDenied: "Der Zugriff auf Google Drive wurde nicht erlaubt, daher kann das Bild nicht angezeigt werden.",
@@ -425,7 +451,12 @@
           last: "Última imagen de detección",
           lastShow: "Ver la última imagen de detección",
           lastReload: "Volver a cargar",
-          lastNote: "Muestra la imagen más reciente de detección de movimiento, sonido o impacto que la app guardó en tu Google Drive. Tu navegador la lee directamente de tu Drive; no pasa por nuestros servidores.",
+          lastNote: "Muestra la imagen más reciente de detección de movimiento, sonido o impacto que la app guardó en tu Google Drive. Mientras el acceso a Drive esté permitido (aproximadamente una hora), las imágenes nuevas aparecen automáticamente. Tu navegador la lee directamente de tu Drive; no pasa por nuestros servidores. La imagen se guarda en este navegador hasta que cierres la sesión.",
+          lastStale: "Esta imagen se cargó antes. Para ver la más reciente, inicia sesión y pulsa «Volver a cargar».",
+          device: "Teléfono que quieres controlar",
+          deviceNote: "Las peticiones de foto y de luz se envían solo al teléfono elegido aquí. Si falta un teléfono, abre la app en él una vez.",
+          deviceAt: "{name} (último registro: {time})",
+          deviceOther: "Teléfono",
           lastLoading: "Cargando desde Google Drive…",
           lastNone: "No hay ninguna imagen de detección en tu Google Drive. La copia automática en Drive debe estar funcionando en la app.",
           lastDenied: "No se permitió el acceso a Google Drive, así que no se puede mostrar la imagen.",
@@ -461,9 +492,14 @@
       let email = null;
       let polling = false;
       let lightBusy = false;
-      // Drive の合言葉と画像。⛔ このページの変数にだけ持つ（保存しない）。
+      // 登録中の端末（新しい順）と、命令の送り先。
+      let devices = [];
+      let deviceId = null;
+      // Drive の合言葉。⛔ このページの変数にだけ持つ（保存しない）。
       let driveToken = null;
-      let lastUrl = null;
+      // 表示中の検知画像 { id, name, owner, url }。
+      let last = null;
+      let lastBusy = false;
       // ログアウトのたびに増える。遅れて届いた応答が、前の人の画像を出すのを防ぐ。
       let session = 0;
 
@@ -494,8 +530,12 @@
         $('light-off').textContent = T.lightOff;
         $('t-light-note').textContent = T.lightNote;
         $('t-last').textContent = T.last;
-        $('last-show').textContent = lastUrl ? T.lastReload : T.lastShow;
+        $('last-show').textContent = last ? T.lastReload : T.lastShow;
         $('t-last-note').textContent = T.lastNote;
+        if (last) setLastTime();
+        $('t-device').textContent = T.device;
+        $('t-device-note').textContent = T.deviceNote;
+        renderDevices();
         $('t-privacy').textContent = T.privacy;
         $('t-privacy-link').textContent = T.privacyLink;
         if (email) $('who').textContent = T.signedAs.replace('{email}', email);
@@ -546,10 +586,12 @@
         email = null;
         session += 1;
         driveToken = null;
-        clearLastImage();
         setStatus('', '', 'light-status');
         setStatus('', '', 'last-status');
-        for (const id of ['app-card', 'light-card', 'last-card']) $(id).classList.add('hidden');
+        for (const id of ['app-card', 'light-card', 'last-show']) $(id).classList.add('hidden');
+        // 読み込み済みの画像は、ログインが切れただけなら残す（消すのはログアウトのとき）。
+        $('last-card').classList.toggle('hidden', !last);
+        if (last) setLastTime();
         $('signin-card').classList.remove('hidden');
       }
 
@@ -573,7 +615,56 @@
         // ⛔ **2026-09-22 に生存監視をやめた。** 中継は「たぶん生きている」を返さない。
         //    ⇒ ここでも「応答しています」と言わない。**言えるのは連携が在ることだけ。**
         setMonitor('ok', T.linked, '');
+        setDevices(data.devices || []);
         setCommandsEnabled(true);
+      }
+
+      // ------------------------------------------------ 命令を送る端末
+
+      const DEVICE_KEY = 'blackshisa_remote_device';
+
+      /** ブラウザの保存が禁じられていても、選ぶこと自体はできるようにする。 */
+      function rememberDevice(id) {
+        try {
+          if (id) localStorage.setItem(DEVICE_KEY, id);
+          else localStorage.removeItem(DEVICE_KEY);
+        } catch (error) { /* 覚えられないだけ */ }
+      }
+
+      function rememberedDevice() {
+        try { return localStorage.getItem(DEVICE_KEY); } catch (error) { return null; }
+      }
+
+      /** 前に選んだ端末が居ればそれ、居なければ最後に登録した端末を送り先にする。 */
+      function setDevices(list) {
+        devices = list;
+        const wanted = deviceId || rememberedDevice();
+        const found = devices.find((device) => device.id === wanted) || devices[0];
+        deviceId = found ? found.id : null;
+        renderDevices();
+      }
+
+      /** 1 台だけなら選ぶ欄を出さない。 */
+      function renderDevices() {
+        $('device-row').classList.toggle('hidden', devices.length < 2);
+        $('device').replaceChildren(
+          ...devices.map((device) => {
+            const option = document.createElement('option');
+            const name = { ios: 'iPhone', android: 'Android' }[device.platform] || T.deviceOther;
+            option.value = device.id;
+            option.textContent = device.registeredAt
+              ? T.deviceAt.replace('{name}', name)
+                .replace('{time}', new Date(device.registeredAt).toLocaleString(HTML_LANG[lang]))
+              : name;
+            return option;
+          }),
+        );
+        if (deviceId) $('device').value = deviceId;
+      }
+
+      /** 命令の本文に送り先を足す。 */
+      function toDevice(body) {
+        return deviceId ? { ...body, deviceId } : body;
       }
 
       /** 依頼の途中のボタンは、途中のまま押せなくしておく。 */
@@ -581,6 +672,8 @@
         $('shoot').disabled = !enabled || polling;
         $('light-on').disabled = !enabled || lightBusy;
         $('light-off').disabled = !enabled || lightBusy;
+        // ⛔ 依頼の途中で送り先を替えさせない（どちらの結果か分からなくなる）。
+        $('device').disabled = polling || lightBusy;
       }
 
       function describeFailure(reason, prefix) {
@@ -639,8 +732,9 @@
         if (polling) return;
         polling = true;
         $('shoot').disabled = true;
+        $('device').disabled = true;
         setStatus(T.sending, '');
-        const { httpStatus, data } = await call('requestCapture');
+        const { httpStatus, data } = await call('requestCapture', toDevice({}));
         if (httpStatus !== 200 || !data || !data.requestId) {
           if (httpStatus === 401) requireSignIn();
           setStatus(requestError(httpStatus, data), 'bad');
@@ -669,8 +763,9 @@
         lightBusy = true;
         $('light-on').disabled = true;
         $('light-off').disabled = true;
+        $('device').disabled = true;
         setStatus(T.sending, '', 'light-status');
-        const { httpStatus, data } = await call('requestLight', { on });
+        const { httpStatus, data } = await call('requestLight', toDevice({ on }));
         if (httpStatus === 200 && data && data.requestId) {
           setStatus(T.lightWaiting, '', 'light-status');
           const result = await pollResult(data.requestId, true);
@@ -700,12 +795,74 @@
         return !MANUAL_NAMES.some((word) => lower.includes(word.normalize('NFC')));
       }
 
+      // 画像はこのブラウザの中にだけ残す。次に開いたとき、読み込む前から出すため。
+      const LAST_CACHE = 'blackshisa-last-detection';
+      const LAST_KEY = '/remote-last-detection';
+      const LAST_REFRESH_MS = 60000;
+
       function clearLastImage() {
-        if (lastUrl) URL.revokeObjectURL(lastUrl);
-        lastUrl = null;
+        if (last) URL.revokeObjectURL(last.url);
+        last = null;
         $('last-image').removeAttribute('src');
         $('last-image').classList.add('hidden');
         $('last-show').textContent = T.lastShow;
+      }
+
+      /** 画面からも、このブラウザの保存からも消す。 */
+      async function forgetLastImage() {
+        clearLastImage();
+        try { await caches.delete(LAST_CACHE); } catch (error) { /* 保存できないブラウザ */ }
+      }
+
+      /** 検知日時を出す。許可が無い間は、最新とは限らないことも出す。 */
+      function setLastTime() {
+        const at = T.lastAt.replace('{time}', detectedAt(last.name));
+        if (driveToken) setStatus(at, 'ok', 'last-status');
+        else setStatus(at + ' ' + T.lastStale, '', 'last-status');
+      }
+
+      function showLastImage(blob, { id, name, owner }) {
+        clearLastImage();
+        last = { id, name, owner, url: URL.createObjectURL(blob) };
+        $('last-image').src = last.url;
+        $('last-image').alt = T.last;
+        $('last-image').classList.remove('hidden');
+        $('last-show').textContent = T.lastReload;
+        setLastTime();
+      }
+
+      async function saveLastImage(blob, { id, name, owner }) {
+        try {
+          const cache = await caches.open(LAST_CACHE);
+          await cache.put(LAST_KEY, new Response(blob, {
+            headers: { 'X-Image': encodeURIComponent(JSON.stringify({ id, name, owner })) },
+          }));
+        } catch (error) { /* 保存できなくても、いまの表示は続ける */ }
+      }
+
+      /** 前に読み込んだ画像を、ログインする前から出す。 */
+      async function restoreLastImage() {
+        const mine = session;
+        let saved = null;
+        try {
+          const response = await (await caches.open(LAST_CACHE)).match(LAST_KEY);
+          if (!response) return;
+          const file = JSON.parse(decodeURIComponent(response.headers.get('X-Image')));
+          saved = { file, blob: await response.blob() };
+        } catch (error) {
+          return;
+        }
+        if (mine !== session || last) return;
+        if (email && !sameAccount(saved.file.owner, email)) {
+          await forgetLastImage();
+          return;
+        }
+        showLastImage(saved.blob, saved.file);
+        $('last-card').classList.remove('hidden');
+      }
+
+      function sameAccount(a, b) {
+        return Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
       }
 
       /** ⛔ 許可の窓は、ボタンを押した流れの中でしか開けない（ブラウザが塞ぐ）。 */
@@ -791,8 +948,12 @@
       }
 
       async function showLastDetection() {
+        if (lastBusy) return;
+        lastBusy = true;
         const mine = session;
+        const owner = email;
         const stale = () => mine !== session;
+        const auto = Boolean(driveToken && last);
         $('last-show').disabled = true;
         try {
           if (!driveToken) {
@@ -806,35 +967,40 @@
             const about = await (await drive('/about?fields=user(emailAddress)', token)).json();
             if (stale()) return;
             const chosen = about.user && about.user.emailAddress;
-            if (!email || String(chosen).toLowerCase() !== email.toLowerCase()) {
+            if (!sameAccount(chosen, email)) {
               setStatus(T.lastWrongAccount.replace('{email}', email || ''), 'bad', 'last-status');
               return;
             }
             driveToken = token;
           }
-          setStatus(T.lastLoading, '', 'last-status');
+          if (!auto) setStatus(T.lastLoading, '', 'last-status');
           const file = await findLastDetection(driveToken);
           if (stale()) return;
           if (!file) {
-            clearLastImage();
+            await forgetLastImage();
+            if (stale()) return;
             setStatus(T.lastNone, 'warn', 'last-status');
+            return;
+          }
+          if (last && last.id === file.id) {
+            setLastTime();
             return;
           }
           const blob = await (await drive('/files/' + encodeURIComponent(file.id) + '?alt=media', driveToken)).blob();
           if (stale()) return;
-          clearLastImage();
-          lastUrl = URL.createObjectURL(blob);
-          $('last-image').src = lastUrl;
-          $('last-image').alt = T.last;
-          $('last-image').classList.remove('hidden');
-          $('last-show').textContent = T.lastReload;
-          setStatus(T.lastAt.replace('{time}', detectedAt(file.name)), 'ok', 'last-status');
+          const image = { id: file.id, name: file.name, owner };
+          showLastImage(blob, image);
+          await saveLastImage(blob, image);
+          // ⛔ 保存の途中でログアウトした人の画像を、ブラウザに残さない。
+          if (stale()) await caches.delete(LAST_CACHE).catch(() => {});
         } catch (error) {
           if (stale()) return;
           // 合言葉が切れた（約 1 時間）。次に押したときに取り直す。
           if (error.status === 401) driveToken = null;
-          setStatus(T.lastError, 'bad', 'last-status');
+          if (error.status === 401 && last) setLastTime();
+          else setStatus(T.lastError, 'bad', 'last-status');
         } finally {
+          lastBusy = false;
           $('last-show').disabled = false;
         }
       }
@@ -852,10 +1018,22 @@
 
       function onCredential(response) {
         idToken = response.credential;
+        const before = email;
         email = emailFromToken(idToken);
+        // ⛔ 口座が替わったら、前の人の読み込みの続きと Drive の合言葉を使わない。
+        if (before && !sameAccount(before, email)) {
+          session += 1;
+          driveToken = null;
+          forgetLastImage();
+        }
         $('who').textContent = T.signedAs.replace('{email}', email || '');
         $('signin-card').classList.add('hidden');
-        for (const id of ['app-card', 'light-card', 'last-card']) $(id).classList.remove('hidden');
+        // ⛔ 別の人がログインしたら、前の人の画像を消す。
+        if (last && !sameAccount(last.owner, email)) {
+          forgetLastImage();
+          setStatus('', '', 'last-status');
+        }
+        for (const id of ['app-card', 'light-card', 'last-card', 'last-show']) $(id).classList.remove('hidden');
         setStatus('', '');
         refreshMonitor();
       }
@@ -885,16 +1063,30 @@
       $('shoot').addEventListener('click', shoot);
       $('light-on').addEventListener('click', () => setLight(true));
       $('light-off').addEventListener('click', () => setLight(false));
+      $('device').addEventListener('change', (event) => {
+        deviceId = event.target.value;
+        rememberDevice(deviceId);
+        setStatus('', '');
+        setStatus('', '', 'light-status');
+      });
       $('last-show').addEventListener('click', showLastDetection);
+      // 許可がある間だけ、新しい検知画像に自動で替える（見えていないページでは動かさない）。
+      setInterval(() => {
+        if (driveToken && !document.hidden) showLastDetection();
+      }, LAST_REFRESH_MS);
       $('signout').addEventListener('click', () => {
         if (window.google && google.accounts && google.accounts.id) {
           google.accounts.id.disableAutoSelect();
         }
+        forgetLastImage();
+        setDevices([]);
+        rememberDevice(null);
         requireSignIn();
         setStatus('', '');
       });
 
       applyLang();
+      restoreLastImage();
       initGoogle();
     </script>
     <script src="assets/js/store-links.js?v=20261004" defer></script>

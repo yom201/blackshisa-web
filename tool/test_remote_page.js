@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 撮影ページ（remote.html）の実物の JS を、画面・Google・通信だけ差し替えて動かす。
 // 契約＝アプリ側リポの docs/quality/契約_20270101_Webからセキュリティライトと最後の検知画像.md
+//   と docs/quality/契約_20270101_撮影ページで端末を選ぶと検知画像の自動表示.md
 // 走らせ方＝`node tool/test_remote_page.js`
 'use strict';
 const fs = require('fs');
@@ -19,7 +20,13 @@ async function until(check, label) {
   assert.fail('待っても起きない: ' + label);
 }
 
-function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, holdImage } = {}) {
+/** ブラウザ 1 つ分の保存。ページを開き直しても残る。 */
+const browser = () => ({ images: {}, choice: {} });
+
+function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, holdImage,
+  devices, disk = browser(), holdSave, holdRestore, login = EMAIL } = {}) {
+  const timers = [];
+  const doc = { hidden: false };
   const nodes = {};
   const node = (id) => {
     // ⛔ 本物の HTML に無い id を使ったら、実物の画面と同じように落とす。
@@ -36,7 +43,7 @@ function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, hold
         addEventListener(type, fn) { this.listeners[type] = fn; },
         click() { return this.disabled ? undefined : this.listeners.click({}); },
         removeAttribute(name) { delete this[name]; },
-        replaceChildren() {},
+        replaceChildren(...children) { this.children = children; },
       };
     })());
   };
@@ -48,7 +55,7 @@ function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, hold
     requests.push({ url: u, body: options.body && JSON.parse(options.body), auth: options.headers.Authorization });
     if (u.host.endsWith('cloudfunctions.net')) {
       const name = u.pathname.slice(1);
-      if (name === 'getMonitorStatus') return answer(200, { linked: true });
+      if (name === 'getMonitorStatus') return answer(200, { linked: true, devices });
       const reply = relay[name] || [200, {}];
       return answer(...(typeof reply === 'function' ? reply() : reply));
     }
@@ -66,7 +73,23 @@ function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, hold
     atob: (v) => Buffer.from(v, 'base64').toString('binary'),
     escape, navigator: { languages: ['ja-JP'] }, location: { search: '' },
     URL: { createObjectURL: (blob) => 'blob:' + blob.image, revokeObjectURL() {} },
-    document: { getElementById: node, documentElement: {}, createElement: () => ({}) },
+    setInterval: (fn, ms) => { timers.push({ fn, ms }); },
+    Response: class {
+      constructor(body, { headers }) { this.body = body; this.headers = { get: (k) => headers[k] }; }
+      async blob() { return this.body; }
+    },
+    caches: {
+      open: async (name) => ({
+        put: async (key, value) => { if (holdSave) await holdSave; (disk.images[name] ??= {})[key] = value; },
+        match: async (key) => { if (holdRestore) await holdRestore; return (disk.images[name] || {})[key]; },
+      }),
+      delete: async (name) => delete disk.images[name],
+    },
+    localStorage: {
+      getItem: (k) => disk.choice[k] ?? null,
+      setItem: (k, v) => { disk.choice[k] = v; }, removeItem: (k) => { delete disk.choice[k]; },
+    },
+    document: { get hidden() { return doc.hidden; }, getElementById: node, documentElement: {}, createElement: () => ({}) },
     fetch: fetchStub,
     google: { accounts: {
       id: { initialize: (o) => { onCredential = o.callback; }, renderButton() {}, disableAutoSelect() {} },
@@ -82,9 +105,15 @@ function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, hold
   context.window = context;
   vm.runInNewContext(script, context);
   return {
-    $: node, requests,
-    async signIn() {
-      onCredential({ credential: jwt(EMAIL) });
+    $: node, requests, doc, disk, folders,
+    /** 60 秒ごとの自動の読み込みを 1 回 起こす。 */
+    async minute() {
+      assert.deepStrictEqual(timers.map((t) => t.ms), [60000]);
+      timers[0].fn();
+      for (let i = 0; i < 60; i++) await tick();
+    },
+    async signIn(as = login) {
+      onCredential({ credential: jwt(as) });
       await until(() => !node('light-on').disabled, 'ログイン');
     },
   };
@@ -195,6 +224,134 @@ const tests = {
     assert.ok(p.$('last-image').classList.contains('hidden'));
     assert.ok(p.$('last-card').classList.contains('hidden'));
     assert.strictEqual(p.$('last-status').textContent, '');
+  },
+  async '2 台あれば選べて、選んだ 1 台へ写真もライトも送り、次に開いても覚えている'() {
+    const devices = [{ id: 'i', platform: 'ios', registeredAt: 1 }, { id: 'a', platform: 'android', registeredAt: 1 }];
+    const relay = { requestLight: [200, { requestId: 'q' }], requestCapture: [200, { requestId: 'q' }],
+      getCaptureResult: [200, { status: 'failed', reason: 'other' }] };
+    const disk = browser();
+    const p = page({ relay, devices, disk });
+    await p.signIn();
+    assert.ok(!p.$('device-row').classList.contains('hidden'));
+    assert.match(p.$('device').children.map((o) => o.textContent).join(), /^iPhone（.*,Android（/);
+    const press = async (q, button, route) => {
+      await until(() => !q.$(button).disabled, button);
+      q.$(button).click();
+      assert.ok(q.$('device').disabled, '依頼の途中で送り先を替えられる');
+      await until(() => !q.$(button).disabled, button);
+      return q.requests.filter((r) => r.url.pathname === route).at(-1).body;
+    };
+    assert.deepStrictEqual(await press(p, 'light-on', '/requestLight'), { on: true, deviceId: 'i' });
+    p.$('device').listeners.change({ target: { value: 'a' } });
+    assert.deepStrictEqual(await press(p, 'light-off', '/requestLight'), { on: false, deviceId: 'a' });
+    assert.deepStrictEqual(await press(p, 'shoot', '/requestCapture'), { deviceId: 'a' });
+    const again = page({ relay, devices, disk });
+    await again.signIn();
+    assert.strictEqual(again.$('device').value, 'a');
+    assert.deepStrictEqual(await press(again, 'shoot', '/requestCapture'), { deviceId: 'a' });
+    again.$('signout').click();
+    assert.deepStrictEqual(disk.choice, {});
+  },
+  async '1 台なら選ぶ欄を出さない'() {
+    const p = page({ devices: [{ id: 'i', platform: 'ios', registeredAt: 1 }] });
+    await p.signIn();
+    assert.ok(p.$('device-row').classList.contains('hidden'));
+  },
+  async '読み込んだ画像は、次に開いたときログイン前から出て、ログアウトで消える'() {
+    const disk = browser();
+    const folders = drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] });
+    const p = page({ disk, folders });
+    await p.signIn();
+    p.$('last-show').click();
+    await until(() => Object.keys(disk.images).length, '保存');
+    assert.ok(!JSON.stringify(disk).includes('drive-token'));
+    const again = page({ disk, folders });
+    await until(() => again.$('last-image').src, '保存した画像');
+    assert.ok(!again.$('last-card').classList.contains('hidden'));
+    assert.ok(again.$('last-show').classList.contains('hidden'));
+    assert.match(again.$('last-status').textContent, /2026\/12\/31 8:00:00.*前回読み込んだ画像/);
+    assert.strictEqual(again.requests.length, 0);
+    await again.signIn();
+    assert.ok(again.$('last-image').src);
+    assert.ok(!again.$('last-show').classList.contains('hidden'));
+    again.$('signout').click();
+    await until(() => !Object.keys(disk.images).length, '消去');
+    assert.ok(!again.$('last-image').src);
+    assert.ok(again.$('last-card').classList.contains('hidden'));
+  },
+  async '別の人がログインしたら、前の人の画像を画面からも保存からも消す'() {
+    const disk = browser();
+    const folders = drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] });
+    const p = page({ disk, folders });
+    await p.signIn();
+    p.$('last-show').click();
+    await until(() => Object.keys(disk.images).length, '保存');
+    const other = page({ disk, folders, login: 'other@example.com' });
+    await until(() => other.$('last-image').src, '保存した画像');
+    await other.signIn();
+    await until(() => !Object.keys(disk.images).length, '消去');
+    assert.ok(!other.$('last-image').src);
+  },
+  async '保存の途中でログアウトしても、画像をブラウザに残さない'() {
+    let release;
+    const p = page({ holdSave: new Promise((resolve) => { release = resolve; }),
+      folders: drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] }) });
+    await p.signIn();
+    p.$('last-show').click();
+    await until(() => p.$('last-image').src, '画像');
+    p.$('signout').click();
+    for (let i = 0; i < 20; i++) await tick();
+    release();
+    for (let i = 0; i < 20; i++) await tick();
+    assert.deepStrictEqual(p.disk.images, {});
+  },
+  async '読み込み中に別の口座へ替わったら、前の人の画像を出さず保存もしない'() {
+    let release;
+    const p = page({ holdImage: new Promise((resolve) => { release = resolve; }),
+      folders: drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] }) });
+    await p.signIn();
+    p.$('last-show').click();
+    await until(() => p.requests.some((r) => r.url.searchParams.get('alt') === 'media'), '取得の開始');
+    await p.signIn('other@example.com');
+    release();
+    for (let i = 0; i < 30; i++) await tick();
+    assert.ok(!p.$('last-image').src);
+    assert.deepStrictEqual(p.disk.images, {});
+  },
+  async '保存した画像を出す前に口座が替わっても、前の人の画像を残さない'() {
+    const disk = browser();
+    const p = page({ disk, folders: drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] }) });
+    await p.signIn();
+    p.$('last-show').click();
+    await until(() => Object.keys(disk.images).length, '保存');
+    let release;
+    const q = page({ disk, holdRestore: new Promise((resolve) => { release = resolve; }) });
+    await q.signIn();
+    await q.signIn('other@example.com');
+    release();
+    for (let i = 0; i < 30; i++) await tick();
+    assert.ok(!q.$('last-image').src);
+    assert.deepStrictEqual(disk.images, {});
+  },
+  async '許可がある間は新しい画像に自動で替わり、同じ画像は取り直さず、隠れた画面では動かない'() {
+    const p = page({ folders: drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] }) });
+    await p.signIn();
+    const before = p.requests.length;
+    await p.minute();
+    assert.strictEqual(p.requests.length, before, '許可の前に Drive を読んだ');
+    p.$('last-show').click();
+    await until(() => p.$('last-image').src && !p.$('last-show').disabled, '画像');
+    const media = () => p.requests.filter((r) => r.url.searchParams.get('alt') === 'media').length;
+    await p.minute();
+    assert.strictEqual(media(), 1);
+    p.folders['day-2026-12-31'].push(folder('new', '20261231_090000_衝撃検知.jpg'));
+    p.doc.hidden = true;
+    await p.minute();
+    assert.strictEqual(media(), 1);
+    p.doc.hidden = false;
+    await p.minute();
+    assert.strictEqual(p.$('last-image').src, 'blob:new');
+    assert.match(p.$('last-status').textContent, /9:00:00$/);
   },
   async '4 言語の文言に抜けが無い'() {
     const table = vm.runInNewContext('(' + /const I18N = (\{[\s\S]*?\n      \});/.exec(script)[1] + ')');
