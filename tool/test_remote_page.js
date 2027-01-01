@@ -13,7 +13,8 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'remote.html'), 'utf8');
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
 const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
 const EMAIL = 'owner@example.com';
-const jwt = (email) => 'h.' + Buffer.from(JSON.stringify({ email })).toString('base64url') + '.s';
+const jwt = (email, exp = Date.now() / 1000 + 3600) =>
+  'h.' + Buffer.from(JSON.stringify({ email, exp })).toString('base64url') + '.s';
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 async function until(check, label) {
   for (let i = 0; i < 500; i++) { if (check()) return; await tick(); }
@@ -24,8 +25,9 @@ async function until(check, label) {
 const browser = () => ({ images: {}, choice: {} });
 
 function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, holdImage,
-  devices, disk = browser(), holdSave, holdRestore, login = EMAIL } = {}) {
+  devices, disk = browser(), holdSave, holdRestore, tab = {}, login = EMAIL } = {}) {
   const timers = [];
+  const prompts = [];
   const doc = { hidden: false };
   const nodes = {};
   const node = (id) => {
@@ -89,10 +91,15 @@ function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, hold
       getItem: (k) => disk.choice[k] ?? null,
       setItem: (k, v) => { disk.choice[k] = v; }, removeItem: (k) => { delete disk.choice[k]; },
     },
+    sessionStorage: {
+      getItem: (k) => tab[k] ?? null,
+      setItem: (k, v) => { tab[k] = v; }, removeItem: (k) => { delete tab[k]; },
+    },
     document: { get hidden() { return doc.hidden; }, getElementById: node, documentElement: {}, createElement: () => ({}) },
     fetch: fetchStub,
     google: { accounts: {
-      id: { initialize: (o) => { onCredential = o.callback; }, renderButton() {}, disableAutoSelect() {} },
+      id: { initialize: (o) => { onCredential = o.callback; }, renderButton() {}, disableAutoSelect() {},
+        prompt() { prompts.push(1); } },
       oauth2: {
         hasGrantedAllScopes: () => grant,
         initTokenClient: (o) => ({ requestAccessToken() {
@@ -105,7 +112,7 @@ function page({ relay = {}, driveEmail = EMAIL, grant = true, folders = {}, hold
   context.window = context;
   vm.runInNewContext(script, context);
   return {
-    $: node, requests, doc, disk, folders,
+    $: node, requests, doc, disk, folders, tab, prompts,
     /** 60 秒ごとの自動の読み込みを 1 回 起こす。 */
     async minute() {
       assert.deepStrictEqual(timers.map((t) => t.ms), [60000]);
@@ -352,6 +359,34 @@ const tests = {
     await p.minute();
     assert.strictEqual(p.$('last-image').src, 'blob:new');
     assert.match(p.$('last-status').textContent, /9:00:00$/);
+  },
+  async '読み込み直してもログインが残り、画像も自動で最新になる'() {
+    const disk = browser();
+    const tab = {};
+    const folders = drive({ '2026-12-31': ['20261231_080000_動体検知.jpg'] });
+    const p = page({ disk, tab, folders });
+    await p.signIn();
+    assert.strictEqual(p.prompts.length, 1);
+    p.$('last-show').click();
+    await until(() => Object.keys(disk.images).length, '保存');
+    assert.ok(!JSON.stringify(disk).includes('drive-token'), 'タブの外に合言葉を残した');
+    folders['day-2026-12-31'].push(folder('new', '20261231_090000_衝撃検知.jpg'));
+    const again = page({ disk, tab, folders });
+    await until(() => !again.$('light-on').disabled, 'ログインが残る');
+    assert.strictEqual(again.prompts.length, 0);
+    assert.ok(again.$('signin-card').classList.contains('hidden'));
+    await until(() => again.$('last-image').src === 'blob:new', '最新の画像');
+    assert.match(again.$('last-status').textContent, /9:00:00$/);
+    again.$('signout').click();
+    assert.deepStrictEqual(tab, {});
+  },
+  async '期限の切れたログインは戻さない'() {
+    const tab = { blackshisa_remote_sign_in: JSON.stringify({ idToken: jwt(EMAIL, Date.now() / 1000 - 1), driveToken: 'drive-token' }) };
+    const p = page({ tab });
+    for (let i = 0; i < 20; i++) await tick();
+    assert.ok(!p.$('signin-card').classList.contains('hidden'));
+    assert.strictEqual(p.requests.length, 0);
+    assert.deepStrictEqual(tab, {});
   },
   async '4 言語の文言に抜けが無い'() {
     const table = vm.runInNewContext('(' + /const I18N = (\{[\s\S]*?\n      \});/.exec(script)[1] + ')');
