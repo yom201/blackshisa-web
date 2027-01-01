@@ -78,7 +78,7 @@ function page({ relay = {}, driveStatus = 200, grant = true, folders = {}, holdI
     console, Buffer, setImmediate, URLSearchParams, Date,
     setTimeout: (fn) => setImmediate(fn),
     atob: (v) => Buffer.from(v, 'base64').toString('binary'),
-    escape, navigator: { languages: ['ja-JP'] }, 
+    escape, navigator: { languages: ['ja-JP'] },
     location: { origin: at.origin, pathname: at.pathname, search: at.search, hash: at.hash,
       assign: (to) => { trips.push(new URL(to)); } },
     history: { replaceState: (a, b, to) => { bar.url = new URL(to, PAGE).href; } },
