@@ -495,7 +495,7 @@
       // 登録中の端末（新しい順）と、命令の送り先。
       let devices = [];
       let deviceId = null;
-      // Drive の合言葉。⛔ このページの変数にだけ持つ（保存しない）。
+      // Drive の合言葉。⛔ 残してよいのはこのタブの中だけ（下の `saveSignIn`）。
       let driveToken = null;
       // 表示中の検知画像 { id, name, owner, url }。
       let last = null;
@@ -580,12 +580,42 @@
         return { httpStatus: response.status, data };
       }
 
+      const SIGN_IN_KEY = 'blackshisa_remote_sign_in';
+
+      /**
+       * ログインと Drive の許可を、**このタブの中だけ**に残す。
+       * 変数だけに持つと、ページを読み込み直すたびにログインが外れる。
+       * ⛔ localStorage に置かない（タブを閉じたら消えるようにする）。
+       */
+      function saveSignIn() {
+        try {
+          if (idToken) sessionStorage.setItem(SIGN_IN_KEY, JSON.stringify({ idToken, driveToken }));
+          else sessionStorage.removeItem(SIGN_IN_KEY);
+        } catch (error) { /* 覚えられないだけ */ }
+      }
+
+      function restoreSignIn() {
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(SIGN_IN_KEY)); } catch (error) { /* 無いのと同じ */ }
+        if (!saved || !saved.idToken) return;
+        // 期限が切れていれば使わない（中継も断る）。
+        if (!((tokenPayload(saved.idToken).exp || 0) * 1000 > Date.now())) {
+          saveSignIn();
+          return;
+        }
+        onCredential({ credential: saved.idToken });
+        driveToken = saved.driveToken || null;
+        saveSignIn();
+        if (driveToken) showLastDetection();
+      }
+
       /** ⛔ ログインが切れたら、黙って失敗させずに入口へ戻す。 */
       function requireSignIn() {
         idToken = null;
         email = null;
         session += 1;
         driveToken = null;
+        saveSignIn();
         setStatus('', '', 'light-status');
         setStatus('', '', 'last-status');
         for (const id of ['app-card', 'light-card', 'last-show']) $(id).classList.add('hidden');
@@ -972,6 +1002,7 @@
               return;
             }
             driveToken = token;
+            saveSignIn();
           }
           if (!auto) setStatus(T.lastLoading, '', 'last-status');
           const file = await findLastDetection(driveToken);
@@ -996,7 +1027,10 @@
         } catch (error) {
           if (stale()) return;
           // 合言葉が切れた（約 1 時間）。次に押したときに取り直す。
-          if (error.status === 401) driveToken = null;
+          if (error.status === 401) {
+            driveToken = null;
+            saveSignIn();
+          }
           if (error.status === 401 && last) setLastTime();
           else setStatus(T.lastError, 'bad', 'last-status');
         } finally {
@@ -1006,26 +1040,26 @@
       }
 
       /** ⛔ ID トークンの中身は読むだけ。署名の検証は中継がやる。 */
-      function emailFromToken(token) {
+      function tokenPayload(token) {
         try {
           const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-          const payload = JSON.parse(decodeURIComponent(escape(atob(part))));
-          return payload.email || null;
+          return JSON.parse(decodeURIComponent(escape(atob(part))));
         } catch (error) {
-          return null;
+          return {};
         }
       }
 
       function onCredential(response) {
         idToken = response.credential;
         const before = email;
-        email = emailFromToken(idToken);
+        email = tokenPayload(idToken).email || null;
         // ⛔ 口座が替わったら、前の人の読み込みの続きと Drive の合言葉を使わない。
         if (before && !sameAccount(before, email)) {
           session += 1;
           driveToken = null;
           forgetLastImage();
         }
+        saveSignIn();
         $('who').textContent = T.signedAs.replace('{email}', email || '');
         $('signin-card').classList.add('hidden');
         // ⛔ 別の人がログインしたら、前の人の画像を消す。
@@ -1046,7 +1080,9 @@
         google.accounts.id.initialize({
           client_id: CLIENT_ID,
           callback: onCredential,
-          auto_select: false,
+          // 前にログインした人は、次からボタンを押さなくてもログインできる。
+          // ログアウトすると `disableAutoSelect` で止まる。
+          auto_select: true,
         });
         google.accounts.id.renderButton($('gbtn'), {
           theme: 'filled_black',
@@ -1054,6 +1090,7 @@
           shape: 'pill',
           text: 'signin_with',
         });
+        if (!idToken) google.accounts.id.prompt();
       }
 
       $('lang').addEventListener('change', (event) => {
@@ -1086,6 +1123,7 @@
       });
 
       applyLang();
+      restoreSignIn();
       restoreLastImage();
       initGoogle();
     </script>
